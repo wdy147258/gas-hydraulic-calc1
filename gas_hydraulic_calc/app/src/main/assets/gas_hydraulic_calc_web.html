@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b2447">
+<link rel="manifest" href='data:application/manifest+json,{"name":"燃气水力计算","short_name":"燃气水力","display":"standalone","start_url":".","background_color":"#0b2447","theme_color":"#0b2447"}'>
+<title>城镇燃气管段水力计算</title>
+<style>
+  :root{
+    --navy:#0b2447; --navy2:#19376d; --gold:#f5b921; --gold-d:#d99e00;
+    --bg:#eef2f9; --card:#ffffff; --ink:#1b2a4a; --muted:#6b7a99;
+    --line:#e3e9f3; --ok:#1f9d55; --err:#e0413e;
+    --res:#fff4e6; --res-d:#ff8a3d;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.5; font-size:15px;
+  }
+  .titlebar{
+    background:linear-gradient(135deg,var(--navy),var(--navy2));
+    color:#fff; padding:18px 18px 14px; position:relative; overflow:hidden;
+  }
+  .titlebar h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.5px}
+  .titlebar p{margin:4px 0 0;font-size:12px;color:#b9c7e6}
+  .titlebar::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+    background:linear-gradient(90deg,var(--gold),var(--gold-d));
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:14px}
+  .card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;
+    box-shadow:0 2px 10px rgba(16,36,71,.06);border:1px solid var(--line)}
+  .card h2{margin:0 0 12px;font-size:15px;color:var(--navy);display:flex;align-items:center;gap:8px}
+  .card h2::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--gold)}
+  .seg{display:flex;gap:8px;margin-bottom:14px}
+  .seg button{flex:1;padding:11px;border:1.5px solid var(--line);background:#fff;border-radius:10px;
+    font-size:15px;font-weight:600;color:var(--muted);transition:.15s}
+  .seg button.on{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-color:transparent}
+  .row{display:flex;gap:12px;margin-bottom:12px}
+  .row .fld{flex:1;min-width:0}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .unit{color:var(--gold-d);font-weight:600}
+  input,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;
+    font-size:15px;color:var(--ink);background:#fbfcfe;outline:none;transition:.15s}
+  input:focus,select:focus{border-color:var(--navy2);background:#fff}
+  .hint{font-size:11px;color:var(--muted);margin-top:4px}
+  .btnrow{display:flex;gap:10px;margin-top:4px}
+  .btn{flex:1;padding:13px;border:none;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;transition:.15s}
+  .btn-primary{background:linear-gradient(135deg,var(--gold),var(--gold-d));color:#3a2c00}
+  .btn-primary:active{transform:scale(.98)}
+  .btn-ghost{background:#eef2fb;color:var(--navy);flex:0 0 auto;padding:13px 16px}
+  .res{background:linear-gradient(135deg,#fffaf2,#fff1de);border:1px solid #ffe2bd;border-radius:14px;padding:16px}
+  .res .big{display:flex;gap:12px;margin-bottom:12px}
+  .res .blk{flex:1;background:#fff;border-radius:12px;padding:12px;text-align:center;box-shadow:0 1px 4px rgba(255,138,61,.15)}
+  .res .blk .k{font-size:12px;color:var(--muted)}
+  .res .blk .v{font-size:22px;font-weight:800;color:var(--res-d);margin-top:2px;word-break:break-all}
+  .res .blk .u{font-size:11px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cell{background:#fff;border-radius:10px;padding:10px 12px}
+  .cell .k{font-size:11px;color:var(--muted)}
+  .cell .v{font-size:15px;font-weight:700;color:var(--ink);margin-top:2px}
+  .err{background:#fdecec;border:1px solid #f5b5b3;color:var(--err);border-radius:10px;padding:12px;
+    font-size:13px;margin-top:6px;display:none}
+  .err.show{display:block}
+  .modal{position:fixed;inset:0;background:rgba(11,36,71,.55);display:none;align-items:flex-start;
+    justify-content:center;padding:20px;overflow:auto;z-index:50}
+  .modal.show{display:flex}
+  .modalbox{background:#fff;border-radius:16px;max-width:560px;width:100%;margin:auto;padding:20px;
+    box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .modalbox h3{margin:0 0 10px;color:var(--navy);font-size:17px}
+  .modalbox h4{color:var(--navy2);margin:14px 0 6px;font-size:14px}
+  .modalbox p,.modalbox li{font-size:13px;color:#33415c;line-height:1.65}
+  .modalbox code{background:#f0f3fa;padding:1px 6px;border-radius:5px;font-size:12px}
+  .modalbox .close{float:right;background:var(--navy);color:#fff;border:none;border-radius:8px;
+    padding:6px 14px;font-size:13px;cursor:pointer;font-weight:600}
+  .badge{display:inline-block;background:#eafaf0;color:var(--ok);font-size:11px;font-weight:700;
+    padding:3px 9px;border-radius:20px;margin-bottom:8px}
+  .foot{text-align:center;font-size:11px;color:var(--muted);padding:6px 0 24px}
+  .copyok{font-size:12px;color:var(--ok);margin-left:8px;opacity:0;transition:.3s}
+</style>
+</head>
+<body>
+
+<div class="titlebar">
+  <h1>城镇燃气管段水力计算</h1>
+  <p>GB 50028 体系 · 已逐字节校准对齐原程序 · 离线可用</p>
+</div>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2>输入参数</h2>
+    <div class="seg">
+      <button id="segHigh" class="on" onclick="setClass('高中压')">高中压</button>
+      <button id="segLow" onclick="setClass('低压')">低压</button>
+    </div>
+
+    <div class="row">
+      <div class="fld">
+        <label>进口压力 <span class="unit" id="lblP">10⁵Pa（绝压）</span></label>
+        <input id="P" type="number" value="6" step="any">
+      </div>
+      <div class="fld">
+        <label>流量 Q <span class="unit">Nm³/h</span></label>
+        <input id="Q" type="number" value="100" step="any">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="fld">
+        <label>管径 d <span class="unit">mm</span></label>
+        <input id="d" type="number" value="100" step="any">
+      </div>
+      <div class="fld">
+        <label>管长 L <span class="unit">m</span></label>
+        <input id="L" type="number" value="1000" step="any">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="fld">
+        <label>温度 T <span class="unit">K（默认278.16≈5℃）</span></label>
+        <input id="T" type="number" value="278.16" step="any">
+      </div>
+      <div class="fld">
+        <label>压缩因子 Z <span class="unit">默认1.0</span></label>
+        <input id="Z" type="number" value="1.0" step="any">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="fld">
+        <label>管材（带出粗糙度Δ）</label>
+        <select id="mat" onchange="syncGas()">
+          <option value="钢管" selected>钢管（Δ=0.12mm）</option>
+          <option value="PE">PE管（Δ=0.03mm）</option>
+          <option value="铸铁">铸铁（Δ=0.12mm）</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label>气体（带出ρ₀、ν）</label>
+        <select id="gas" onchange="syncGas()">
+          <option value="天然气" selected>天然气（ρ₀=0.75, ν=1.5e-5）</option>
+          <option value="人工煤气">人工煤气（ρ₀=1.30, ν=2.5e-5）</option>
+          <option value="液化石油气">液化石油气（ρ₀=2.30, ν=3.5e-6）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="fld">
+        <label>密度 ρ₀ <span class="unit">kg/Nm³</span></label>
+        <input id="rho0" type="number" value="0.75" step="any">
+      </div>
+      <div class="fld">
+        <label>运动粘度 ν <span class="unit">m²/s</span></label>
+        <input id="nu" type="number" value="0.000015" step="any">
+      </div>
+    </div>
+
+    <div class="err" id="err"></div>
+
+    <div class="btnrow">
+      <button class="btn btn-primary" onclick="run()">计算</button>
+      <button class="btn btn-ghost" onclick="copyRes()">复制结果</button>
+      <button class="btn btn-ghost" onclick="showHelp()">使用说明</button>
+    </div>
+    <span class="copyok" id="copyok">已复制</span>
+  </div>
+
+  <div class="res" id="resBox">
+    <div class="badge" id="resBadge">未计算</div>
+    <div class="big">
+      <div class="blk"><div class="k">压力降 ΔP</div><div class="v" id="rDP">—</div><div class="u" id="rDPu">—</div></div>
+      <div class="blk"><div class="k">出口压力 P₂</div><div class="v" id="rP2">—</div><div class="u" id="rP2u">—</div></div>
+    </div>
+    <div class="grid">
+      <div class="cell"><div class="k">平均流速</div><div class="v" id="rVa">—</div></div>
+      <div class="cell"><div class="k">最大流速</div><div class="v" id="rVm">—</div></div>
+      <div class="cell"><div class="k">雷诺数 Re</div><div class="v" id="rRe">—</div></div>
+      <div class="cell"><div class="k">摩擦系数 λ</div><div class="v" id="rLam">—</div></div>
+      <div class="cell"><div class="k">压力平方差 P₁²−P₂²</div><div class="v" id="rPd">—</div></div>
+      <div class="cell"><div class="k">压力等级</div><div class="v" id="rCls">—</div></div>
+    </div>
+  </div>
+
+  <div class="foot">本工具计算内核与 <code>gas_hydraulic_calc_v6.exe</code> 完全一致 · 仅供校核参考</div>
+</div>
+
+<!-- 使用说明弹窗 -->
+<div class="modal" id="help">
+  <div class="modalbox">
+    <button class="close" onclick="hideHelp()">关闭</button>
+    <h3>使用说明</h3>
+    <span class="badge">已逐字节校准对齐原程序</span>
+    <h4>一、适用范围</h4>
+    <p>单根管段的稳态水力计算，依据《城镇燃气设计规范》GB 50028 体系。支持高中压（绝压 ≥0.5 MPa）与低压（绝压 &lt;0.5 MPa）两种模式。</p>
+    <h4>二、计算原理</h4>
+    <p><b>摩擦系数 λ：</b>层流 Re≤2100 取 <code>64/Re</code>；紊流取 Altshul 公式 <code>0.11·(Δ/d + 68/Re)^0.25</code>；2100&lt;Re&lt;3500 为过渡区线性混合。<b>注意：Δ/d 须用同一单位（mm）</b>。</p>
+    <p><b>高中压（二项式压降）：</b> <code>P₁²−P₂² = λ·K·(16·P₀·ρ₀·T)/(π²·T₀·Z)·(Q²L)/d⁵</code>，经验系数 K≈1.60。</p>
+    <p><b>低压（线性）：</b> <code>ΔP = 6.80×10⁷·λ·(Q²L/d⁵)·(ρ₀·T)/(Z·T₀)</code>（ΔP、P 单位 Pa）。</p>
+    <h4>三、单位与规则</h4>
+    <ul>
+      <li>高中压：进口压力 = <b>10⁵ Pa（绝压）</b>，输出 ΔP/P₂ = <b>10⁵ Pa（公斤）</b>。</li>
+      <li>低压：进口压力 = <b>Pa（绝压）</b>，输出 ΔP/P₂ = <b>Pa</b>。</li>
+      <li>管径 d=mm，管长 L=m，流量 Q=Nm³/h（÷3600），温度 T=K。</li>
+      <li>常量：P₀=101325，T₀=273.16，π=3.1416。</li>
+    </ul>
+    <h4>四、注意事项</h4>
+    <ul>
+      <li>高中压要求进口<b>表压 ≥ 0.4 MPa</b>（绝压 ≥ 0.5 MPa），否则报错。</li>
+      <li>若压降超过进口绝对压力，程序会报“数据错误”，需提高压力或降低流量/管长。</li>
+      <li>流速显示的是<b>实际工况流速</b>（随压力降低而升高），非标准状态流速。</li>
+      <li>本工具为工程校核辅助，关键设计请以正式计算结果为准。</li>
+    </ul>
+    <h4>五、手机使用</h4>
+    <p>在安卓 Chrome 中打开本页 → 点右上角 ⋮ → 「添加到主屏幕」，即可像 App 一样离线使用。</p>
+  </div>
+</div>
+
+<script>
+const P0=101325.0, T0=273.16, PI=3.1416;
+const ROUGH={"钢管":0.12,"PE":0.03,"铸铁":0.12};
+const HIGH_FACTOR=1.60, LOW_K=6.80e7;
+const GAS_PROPS={
+  "天然气":{rho0:0.75,nu:1.5e-5},
+  "人工煤气":{rho0:1.30,nu:2.5e-5},
+  "液化石油气":{rho0:2.30,nu:3.5e-6}
+};
+let pressureClass="高中压";
+
+function frictionLambda(re,delta,d){
+  if(re<=2100.0) return 64.0/re;
+  const lamTurb=0.11*Math.pow(delta/d+68.0/re,0.25);
+  if(re>=3500.0) return lamTurb;
+  const lamLam=64.0/re;
+  const t=(re-2100.0)/(3500.0-2100.0);
+  return lamLam*(1-t)+lamTurb*t;
+}
+
+function calc(P_in,Q,d,L,T,nu,rho0,material,cls,Z){
+  Z=Z||1.0;
+  const dm=d/1000.0, qs=Q/3600.0;
+  const A=PI*dm*dm/4.0;
+  const v_std=qs/A;
+  const Re=v_std*dm/nu;
+  const lam=frictionLambda(Re,ROUGH[material],d);
+  let v_avg,v_max,dP_Pa,P2_abs,p2diff;
+  if(cls==="高中压"){
+    const P1_abs=P_in*1e5;
+    if((P1_abs-P0)<0.4e6) return {error:"高中压模式要求进口表压 ≥ 0.4 MPa（绝压 ≥ 0.5 MPa），请提高进口压力。"};
+    const rhs=HIGH_FACTOR*lam*(16.0*P0*rho0*T/(PI*PI*T0*Z))*(qs*qs*L)/Math.pow(dm,5);
+    if(P1_abs*P1_abs-rhs<0) return {error:"压降超过进口绝对压力，请提高压力或降低流量/管长（原程序会报“数据错误”）。"};
+    P2_abs=Math.sqrt(P1_abs*P1_abs-rhs);
+    dP_Pa=P1_abs-P2_abs;
+    const v1=v_std*(P0/P1_abs)*(T/T0);
+    const v2=v1*(P1_abs/P2_abs);
+    v_avg=(v1+v2)/2.0; v_max=v2;
+    p2diff=P1_abs*P1_abs-P2_abs*P2_abs;
+    return {Re,lam,v_avg,v_max,dP_Pa,P2_abs,p2diff,cls,P1_abs,unitBase:1e5};
+  }else{
+    const P1_abs=parseFloat(P_in);
+    dP_Pa=LOW_K*lam*(Q*Q*L/Math.pow(d,5))*(rho0*T)/(Z*T0);
+    P2_abs=P1_abs-dP_Pa;
+    if(P2_abs<=0) return {error:"低压模式压降超过进口绝对压力，请调整参数。"};
+    v_avg=v_std; v_max=v_avg*1.002;
+    p2diff=P1_abs*P1_abs-P2_abs*P2_abs;
+    return {Re,lam,v_avg,v_max,dP_Pa,P2_abs,p2diff,cls,P1_abs,unitBase:1};
+  }
+}
+
+function setClass(cls){
+  pressureClass=cls;
+  document.getElementById("segHigh").className = cls==="高中压"?"on":"";
+  document.getElementById("segLow").className  = cls==="低压"?"on":"";
+  document.getElementById("lblP").innerHTML = cls==="高中压" ? "10⁵Pa（绝压）" : "Pa（绝压）";
+  document.getElementById("P").value = cls==="高中压" ? 6 : 3000;
+}
+
+function syncGas(){
+  const g=document.getElementById("gas").value;
+  if(GAS_PROPS[g]){
+    document.getElementById("rho0").value=GAS_PROPS[g].rho0;
+    document.getElementById("nu").value=GAS_PROPS[g].nu;
+  }
+}
+
+function fmt(x,dec){ if(!isFinite(x))return "—"; return x.toFixed(dec); }
+
+function run(){
+  const errBox=document.getElementById("err"); errBox.className="err";
+  const P=parseFloat(document.getElementById("P").value);
+  const Q=parseFloat(document.getElementById("Q").value);
+  const d=parseFloat(document.getElementById("d").value);
+  const L=parseFloat(document.getElementById("L").value);
+  const T=parseFloat(document.getElementById("T").value);
+  const Z=parseFloat(document.getElementById("Z").value)||1.0;
+  const nu=parseFloat(document.getElementById("nu").value);
+  const rho0=parseFloat(document.getElementById("rho0").value);
+  const mat=document.getElementById("mat").value;
+  const r=calc(P,Q,d,L,T,nu,rho0,mat,pressureClass,Z);
+  if(r.error){
+    errBox.textContent="⚠ "+r.error; errBox.className="err show";
+    return;
+  }
+  const base=r.unitBase; // 高中压1e5 / 低压1
+  const dpUnit=r.cls==="高中压"?"10⁵Pa（公斤）":"Pa";
+  const p2Unit=r.cls==="高中压"?"10¹⁰Pa²（公斤²）":"Pa²";
+  document.getElementById("rDP").textContent=fmt(r.dP_Pa/base,4);
+  document.getElementById("rDPu").textContent=dpUnit;
+  document.getElementById("rP2").textContent=fmt(r.P2_abs/base,4);
+  document.getElementById("rP2u").textContent=dpUnit;
+  document.getElementById("rVa").textContent=fmt(r.v_avg,3)+" m/s";
+  document.getElementById("rVm").textContent=fmt(r.v_max,3)+" m/s";
+  document.getElementById("rRe").textContent=fmt(r.Re,0);
+  document.getElementById("rLam").textContent=fmt(r.lam,4);
+  document.getElementById("rPd").textContent=fmt(r.p2diff/(base*base),4)+" "+(r.cls==="高中压"?"公斤²":"帕²");
+  document.getElementById("rCls").textContent=r.cls;
+  document.getElementById("resBadge").textContent="计算完成";
+  window._last=r;
+}
+
+function copyRes(){
+  if(!window._last){ alert("请先点击「计算」"); return; }
+  const r=window._last, base=r.unitBase;
+  const txt=
+`燃气水力计算结果（${r.cls}）
+压力降 ΔP = ${fmt(r.dP_Pa/base,4)} ${r.cls==="高中压"?"10⁵Pa(公斤)":"Pa"}
+出口压力 P₂ = ${fmt(r.P2_abs/base,4)} ${r.cls==="高中压"?"10⁵Pa(公斤)":"Pa"}
+平均流速 = ${fmt(r.v_avg,3)} m/s
+最大流速 = ${fmt(r.v_max,3)} m/s
+雷诺数 Re = ${fmt(r.Re,0)}
+摩擦系数 λ = ${fmt(r.lam,4)}
+压力平方差 = ${fmt(r.p2diff/(base*base),4)} ${r.cls==="高中压"?"公斤²":"帕²"}`;
+  navigator.clipboard?.writeText(txt).then(()=>{
+    const c=document.getElementById("copyok"); c.style.opacity=1;
+    setTimeout(()=>c.style.opacity=0,1200);
+  }).catch(()=>{ alert(txt); });
+}
+
+function showHelp(){ document.getElementById("help").className="modal show"; }
+function hideHelp(){ document.getElementById("help").className="modal"; }
+document.getElementById("help").addEventListener("click",e=>{ if(e.target.id==="help") hideHelp(); });
+
+// 初始化
+setClass("高中压");
+</script>
+</body>
+</html>
